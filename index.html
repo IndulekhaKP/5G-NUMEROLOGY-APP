@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>5G NR Numerology & Link Adaptation Simulator</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <div class="logo-container">
+            <div class="logo-icon">5G</div>
+            <div class="logo-text">
+                <h1>NR Numerology & Link Adaptation</h1>
+                <p>3GPP TS 38.101 & TS 38.214 Technical Simulator</p>
+            </div>
+        </div>
+        <div class="header-meta">
+            <div class="meta-pill" id="current-time-pill">
+                Time: <strong id="time-display">2026-07-24 12:25:00</strong>
+            </div>
+            <div class="meta-pill">
+                FR: <strong id="fr-indicator">FR1 (Sub-6 GHz)</strong>
+            </div>
+        </div>
+    </header>
+
+    <div class="app-container">
+        <!-- Sidebar Controls -->
+        <aside class="sidebar">
+            <!-- 1. System Config -->
+            <div class="sidebar-section">
+                <h3>System Configuration</h3>
+                
+                <div class="input-group">
+                    <label for="fr-select">Frequency Range</label>
+                    <select id="fr-select">
+                        <option value="FR1" selected>FR1 (Sub-6 GHz)</option>
+                        <option value="FR2">FR2 (mmWave)</option>
+                    </select>
+                </div>
+                
+                <div class="input-group">
+                    <label for="numerology-select">Numerology (SCS)</label>
+                    <select id="numerology-select">
+                        <!-- Loaded dynamically based on FR -->
+                        <option value="0" selected>μ = 0 (15 kHz)</option>
+                        <option value="1">μ = 1 (30 kHz)</option>
+                        <option value="2">μ = 2 (60 kHz)</option>
+                    </select>
+                </div>
+                
+                <div class="input-group">
+                    <label for="cp-select">Cyclic Prefix</label>
+                    <select id="cp-select">
+                        <option value="normal" selected>Normal CP</option>
+                        <option value="extended" disabled>Extended CP (60 kHz only)</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="bw-select">Channel Bandwidth</label>
+                    <select id="bw-select">
+                        <!-- Dynamically filled based on FR -->
+                    </select>
+                </div>
+
+                <div class="input-group" id="custom-bw-container" style="display: none;">
+                    <label for="custom-bw-input">Custom Bandwidth (MHz)</label>
+                    <input type="number" id="custom-bw-input" min="1" max="1000" value="20">
+                </div>
+
+                <div class="input-group">
+                    <label for="direction-select">Link Direction</label>
+                    <select id="direction-select">
+                        <option value="DL" selected>Downlink (PDSCH)</option>
+                        <option value="UL">Uplink (PUSCH)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 2. Channel & Link Conditions -->
+            <div class="sidebar-section">
+                <h3>Channel Conditions</h3>
+                
+                <div class="input-group slider-container">
+                    <label for="snr-slider">Input SNR <span class="val-display" id="snr-val">10 dB</span></label>
+                    <input type="range" id="snr-slider" min="-15" max="30" step="1" value="10">
+                    <div class="slider-ticks">
+                        <span>-15dB</span>
+                        <span>0dB</span>
+                        <span>15dB</span>
+                        <span>30dB</span>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="carrier-freq-input">Carrier Frequency (GHz)</label>
+                    <input type="number" id="carrier-freq-input" min="0.4" max="100" step="0.1" value="3.5">
+                </div>
+
+                <div class="input-group slider-container">
+                    <label for="speed-slider">UE Speed <span class="val-display" id="speed-val">3 km/h</span></label>
+                    <input type="range" id="speed-slider" min="0" max="350" step="5" value="3">
+                    <div class="slider-ticks">
+                        <span>0 km/h</span>
+                        <span>120</span>
+                        <span>240</span>
+                        <span>350</span>
+                    </div>
+                </div>
+
+                <div class="input-group slider-container">
+                    <label for="delay-slider">Delay Spread <span class="val-display" id="delay-val">100 ns</span></label>
+                    <input type="range" id="delay-slider" min="10" max="1000" step="10" value="100">
+                    <div class="slider-ticks">
+                        <span>10 ns</span>
+                        <span>300</span>
+                        <span>600</span>
+                        <span>1000</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Throughput & Adaptation Specs -->
+            <div class="sidebar-section">
+                <h3>Radio Parameters</h3>
+                
+                <div class="input-group">
+                    <label for="mcs-table-select">MCS Configuration Table</label>
+                    <select id="mcs-table-select">
+                        <option value="qam64" selected>Table 1: 64-QAM (Max SE)</option>
+                        <option value="qam256">Table 2: 256-QAM (High SNR)</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="mimo-layers-select">MIMO Layers</label>
+                    <select id="mimo-layers-select">
+                        <option value="1">1 Layer (SISO)</option>
+                        <option value="2">2 Layers (2x2 MIMO)</option>
+                        <option value="4" selected>4 Layers (4x4 MIMO)</option>
+                        <option value="8">8 Layers (8x8 MIMO)</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="scaling-factor-select">Scaling Factor (f)</label>
+                    <select id="scaling-factor-select">
+                        <option value="1.0" selected>1.0 (Full Rate)</option>
+                        <option value="0.8">0.8 (Power Saving)</option>
+                        <option value="0.75">0.75 (Control Heavy)</option>
+                        <option value="0.4">0.4 (Low Capability)</option>
+                    </select>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Dashboard View -->
+        <main class="main-dashboard">
+            <!-- Tabs Bar -->
+            <nav class="tabs-nav">
+                <button class="tab-btn active" data-tab="tab-frame">
+                    <span class="tab-icon">📊</span> Frame Structure & PRBs
+                </button>
+                <button class="tab-btn" data-tab="tab-link">
+                    <span class="tab-icon">🔄</span> Link Adaptation & MCS
+                </button>
+                <button class="tab-btn" data-tab="tab-throughput">
+                    <span class="tab-icon">⚡</span> Throughput Simulator
+                </button>
+            </nav>
+
+            <!-- 1. Frame Structure Tab -->
+            <div class="tab-panel active" id="tab-frame">
+                <!-- Metrics -->
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-title">Subcarrier Spacing</div>
+                        <div class="metric-value" id="val-scs">30<span class="metric-unit">kHz</span></div>
+                        <div class="metric-desc">Subcarrier width in frequency domain</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-title">Slot Duration</div>
+                        <div class="metric-value" id="val-slot-dur">0.5<span class="metric-unit">ms</span></div>
+                        <div class="metric-desc">Duration of 14 OFDM symbols</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-title">Slots per Frame</div>
+                        <div class="metric-value" id="val-slots-frame">20<span class="metric-unit">slots</span></div>
+                        <div class="metric-desc">Slots in a 10 ms Radio Frame</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-title">Active PRBs</div>
+                        <div class="metric-value" id="val-prb">273<span class="metric-unit">RBs</span></div>
+                        <div class="metric-desc">Physical Resource Blocks in bandwidth</div>
+                    </div>
+                </div>
+
+                <!-- Frame Structure Visualizer -->
+                <div class="content-section">
+                    <div class="section-header">
+                        <h2>Interactive 5G NR Frame Structure Timeline</h2>
+                        <span class="pill pill-primary">Dynamic SVG</span>
+                    </div>
+                    <p class="metric-desc" style="margin-top: -0.5rem;">Click subframe or slot in the diagram below to expand and view symbol levels.</p>
+                    <div class="viz-container">
+                        <svg id="frame-timeline-svg" class="frame-structure-svg"></svg>
+                    </div>
+                </div>
+
+                <!-- Technical Specs Breakdown Table -->
+                <div class="content-section">
+                    <div class="section-header">
+                        <h2>Frame Parameter Details</h2>
+                        <span class="pill pill-secondary">Calculated</span>
+                    </div>
+                    <table class="specs-table">
+                        <thead>
+                            <tr>
+                                <th>Parameter</th>
+                                <th>Value</th>
+                                <th>Technical Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Radio Frame Duration</td>
+                                <td><span class="pill pill-primary">10 ms</span></td>
+                                <td>Fixed size frame defined by 3GPP standards</td>
+                            </tr>
+                            <tr>
+                                <td>Subframe Duration</td>
+                                <td><span class="pill pill-primary">1 ms</span></td>
+                                <td>Fixed size subframe; contains 2^μ slots</td>
+                            </tr>
+                            <tr>
+                                <td>Slots per Subframe</td>
+                                <td id="tbl-slots-subframe">2</td>
+                                <td>Directly defined by numerology: 2^μ</td>
+                            </tr>
+                            <tr>
+                                <td>Symbols per Slot</td>
+                                <td id="tbl-symbols-slot">14 symbols</td>
+                                <td>Normal CP = 14 symbols, Extended CP = 12 symbols</td>
+                            </tr>
+                            <tr>
+                                <td>OFDM Symbol Useful Time (T<sub>u</sub>)</td>
+                                <td id="tbl-tu-time">33.33 μs</td>
+                                <td>Useful symbol duration: 1 / SCS</td>
+                            </tr>
+                            <tr>
+                                <td>Cyclic Prefix Duration (T<sub>CP</sub>)</td>
+                                <td id="tbl-tcp-time">2.34 μs</td>
+                                <td>Guard interval inserted to prevent Inter-Symbol Interference</td>
+                            </tr>
+                            <tr>
+                                <td>Total OFDM Symbol Duration</td>
+                                <td id="tbl-sym-time">35.67 μs</td>
+                                <td>Sum of useful duration and cyclic prefix (T<sub>u</sub> + T<sub>CP</sub>)</td>
+                            </tr>
+                            <tr>
+                                <td>Usable Bandwidth</td>
+                                <td id="tbl-usable-bw">98.28 MHz</td>
+                                <td>Bandwidth actively carrying subcarriers (PRB × 12 × SCS)</td>
+                            </tr>
+                            <tr>
+                                <td>Guard Band (W<sub>Guard</sub>)</td>
+                                <td id="tbl-guardband">860.0 kHz (each side)</td>
+                                <td>Calculated: (Channel BW - Usable BW)/2 - SCS/2</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 2. Link Adaptation Tab -->
+            <div class="tab-panel" id="tab-link">
+                <!-- Channel Impairments Row -->
+                <div class="channel-summary-bar">
+                    <div class="channel-summary-item">
+                        <div class="channel-summary-label">Doppler Shift</div>
+                        <div class="channel-summary-value" id="val-doppler">9.7 Hz</div>
+                    </div>
+                    <div class="channel-summary-item">
+                        <div class="channel-summary-label">Coherence Time</div>
+                        <div class="channel-summary-value" id="val-coherence">43.5 ms</div>
+                    </div>
+                    <div class="channel-summary-item">
+                        <div class="channel-summary-label">Delay Spread Leakage</div>
+                        <div class="channel-summary-value" id="val-leakage">4.2%</div>
+                    </div>
+                    <div class="channel-summary-item">
+                        <div class="channel-summary-label">Effective SINR</div>
+                        <div class="channel-summary-value" style="color: var(--color-primary);" id="val-eff-sinr">9.6 dB</div>
+                    </div>
+                </div>
+
+                <!-- Mapping Flow Node Visualizer -->
+                <div class="mapping-flow">
+                    <div class="flow-node">
+                        <span class="flow-node-title">Input SNR</span>
+                        <div class="flow-node-value" id="flow-snr">10 dB</div>
+                    </div>
+                    <div class="flow-arrow">➔</div>
+                    <div class="flow-node">
+                        <span class="flow-node-title">Effective SINR</span>
+                        <div class="flow-node-value" id="flow-eff-sinr">9.6 dB</div>
+                    </div>
+                    <div class="flow-arrow">➔</div>
+                    <div class="flow-node">
+                        <span class="flow-node-title">Reported CQI</span>
+                        <div class="flow-node-value" id="flow-cqi">10</div>
+                    </div>
+                    <div class="flow-arrow">➔</div>
+                    <div class="flow-node">
+                        <span class="flow-node-title">Assigned MCS</span>
+                        <div class="flow-node-value" style="color: var(--color-accent);" id="flow-mcs">18</div>
+                    </div>
+                </div>
+
+                <div class="impairment-analysis">
+                    <!-- Doppler Impairment -->
+                    <div class="impairment-card">
+                        <div class="impairment-header">
+                            <span class="impairment-name">Doppler Effect & Inter-Carrier Interference</span>
+                            <span class="pill pill-accent" id="lbl-doppler-severity">Minimal</span>
+                        </div>
+                        <p class="metric-desc">High velocity causes frequency shift, generating leakage (interference) across adjacent subcarriers.</p>
+                        <div class="impairment-metric">
+                            <span>Max Doppler Frequency (f<sub>d</sub>)</span>
+                            <strong id="val-doppler-hz">9.7 Hz</strong>
+                        </div>
+                        <div class="impairment-metric">
+                            <span>Doppler ratio to SCS (f<sub>d</sub>/SCS)</span>
+                            <strong id="val-doppler-ratio">0.0003</strong>
+                        </div>
+                        <div class="impairment-metric">
+                            <span>Signal-to-Interference (SIR<sub>Doppler</sub>)</span>
+                            <strong id="val-doppler-sir">62.4 dB</strong>
+                        </div>
+                    </div>
+
+                    <!-- Delay Spread Impairment -->
+                    <div class="impairment-card">
+                        <div class="impairment-header">
+                            <span class="impairment-name">Multipath Delay & ISI</span>
+                            <span class="pill pill-accent" id="lbl-delay-severity">Minimal</span>
+                        </div>
+                        <p class="metric-desc">Signal reflection arrival times exceed the Cyclic Prefix duration, causing Inter-Symbol Interference.</p>
+                        <div class="impairment-metric">
+                            <span>Cyclic Prefix Duration (T<sub>CP</sub>)</span>
+                            <strong id="val-tcp-us">2.34 μs</strong>
+                        </div>
+                        <div class="impairment-metric">
+                            <span>Delay Spread vs CP Ratio</span>
+                            <strong id="val-delay-ratio">4.3%</strong>
+                        </div>
+                        <div class="impairment-metric">
+                            <span>Signal-to-Interference (SIR<sub>Delay</sub>)</span>
+                            <strong id="val-delay-sir">13.8 dB</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Custom Interactive Chart of SNR vs MCS Mapping -->
+                <div class="content-section">
+                    <div class="section-header">
+                        <h2>SNR-to-MCS Link Performance Curves</h2>
+                        <span class="pill pill-primary" id="lbl-selected-curve-table">Table 1 (64-QAM)</span>
+                    </div>
+                    <div class="chart-container">
+                        <svg id="snr-mcs-chart-svg" style="width:100%; height:100%;"></svg>
+                    </div>
+                </div>
+
+                <!-- Detailed MCS Lookup highlighting current selection -->
+                <div class="content-section">
+                    <div class="section-header">
+                        <h2>Active MCS & CQI Selection Reference</h2>
+                        <span class="warning-pill" id="mcs-warning" style="display:none;">Retransmission Mode</span>
+                    </div>
+                    <div style="overflow-x: auto; max-height: 350px;">
+                        <table class="specs-table" id="mcs-lookup-table">
+                            <thead>
+                                <tr>
+                                    <th>MCS Index</th>
+                                    <th>Modulation</th>
+                                    <th>Modulation Order (Q<sub>m</sub>)</th>
+                                    <th>Target Code Rate (R × 1024)</th>
+                                    <th>Spectral Efficiency (bps/Hz)</th>
+                                    <th>State</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Filled by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Throughput Simulator Tab -->
+            <div class="tab-panel" id="tab-throughput">
+                <!-- Metrics -->
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-title">Max Peak Data Rate</div>
+                        <div class="metric-value" style="color: var(--color-success);" id="val-peak-rate">512.4<span class="metric-unit">Mbps</span></div>
+                        <div class="metric-desc">Physical layer peak throughput</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-title">Spectral Efficiency</div>
+                        <div class="metric-value" id="val-spectral-eff">4.52<span class="metric-unit">bps/Hz</span></div>
+                        <div class="metric-desc">Bits transmitted per second per Hz</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-title">Resource Elements</div>
+                        <div class="metric-value" id="val-total-re">45,864<span class="metric-unit">REs</span></div>
+                        <div class="metric-desc">Total subcarrier symbols in 1 slot</div>
+                    </div>
+                </div>
+
+                <div class="throughput-grid">
+                    <!-- Throughput Formula Detail -->
+                    <div class="content-section">
+                        <div class="section-header">
+                            <h2>3GPP TS 38.306 Throughput Calculation</h2>
+                        </div>
+                        <div class="formula-display">
+                            Rate (Mbps) = 10<sup>-6</sup> &times; &sum;<sub>j=1</sub><sup>J</sup> [ v<sub>Layers</sub><sup>(j)</sup> &times; Q<sub>m</sub><sup>(j)</sup> &times; f<sup>(j)</sup> &times; R<sub>max</sub> &times; (12 &times; N<sub>PRB</sub><sup>BW,μ</sup>) / T<sub>s</sub><sup>μ</sup> &times; (1 - OH<sup>(j)</sup>) ]
+                        </div>
+                        <table class="specs-table">
+                            <thead>
+                                <tr>
+                                    <th>Variables</th>
+                                    <th>Parameter Value</th>
+                                    <th>Mathematical Detail</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>MIMO Layers (v<sub>Layers</sub>)</td>
+                                    <td id="th-layers">4</td>
+                                    <td>Spatial streams multiplexed concurrently</td>
+                                </tr>
+                                <tr>
+                                    <td>Modulation Order (Q<sub>m</sub>)</td>
+                                    <td id="th-qm">6 (64-QAM)</td>
+                                    <td>Bits mapped per resource element (RE)</td>
+                                </tr>
+                                <tr>
+                                    <td>Code Rate (R)</td>
+                                    <td id="th-coderate">0.754 (772 / 1024)</td>
+                                    <td>Ratio of information bits to channel bits</td>
+                                </tr>
+                                <tr>
+                                    <td>Scaling Factor (f)</td>
+                                    <td id="th-scaling">1.0</td>
+                                    <td>RF/baseband scaling coefficient</td>
+                                </tr>
+                                <tr>
+                                    <td>Allocated Resource Blocks (N<sub>PRB</sub>)</td>
+                                    <td id="th-prb">273 RBs</td>
+                                    <td>Total frequency resource blocks</td>
+                                </tr>
+                                <tr>
+                                    <td>Average Symbol Duration (T<sub>s</sub><sup>μ</sup>)</td>
+                                    <td id="th-tsymbol">3.57 &times; 10<sup>-5</sup> sec</td>
+                                    <td>Average OFDM symbol duration (10<sup>-3</sup> / (14 &times; 2<sup>μ</sup>))</td>
+                                </tr>
+                                <tr>
+                                    <td>Overhead Factor (OH)</td>
+                                    <td id="th-overhead">0.14 (14%)</td>
+                                    <td>Standard overhead for DL/UL in FR1/FR2</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Numerology Comparison Chart/Panel -->
+                    <div class="content-section">
+                        <div class="section-header">
+                            <h2>SCS Throughput Comparison</h2>
+                        </div>
+                        <p class="metric-desc">Comparative throughput performance across different numerologies under the same conditions:</p>
+                        <div id="scs-comparison-bars" style="display: flex; flex-direction: column; gap: 1rem; margin-top: 0.5rem;">
+                            <!-- Filled dynamically in app.js -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
